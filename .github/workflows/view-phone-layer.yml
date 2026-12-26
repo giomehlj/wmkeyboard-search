@@ -1,0 +1,28 @@
+name: View phone layer
+
+on: workflow_dispatch
+
+jobs:
+  view:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get official source
+        uses: actions/checkout@v4
+        with:
+          repository: wasi-master/wmkeyboard
+          ref: v0.6.7
+
+      - name: Print keypad snippet filter code
+        run: |
+          set +e
+          S="$GITHUB_STEP_SUMMARY"
+          echo '## Where the names appear' >> "$S"
+          echo '```' >> "$S"
+          grep -rIn --include='*.kt' -e couldFitKeypad -e snippetFitsField . | head -80 >> "$S"
+          echo '```' >> "$S"
+          for f in $(grep -rIl --include='*.kt' -e 'fun couldFitKeypad' -e 'fun snippetFitsField' . | head -3); do
+            echo "## $f" >> "$S"
+            echo '```' >> "$S"
+            grep -n -B3 -A40 -e 'fun couldFitKeypad' -e 'fun snippetFitsField' "$f" | head -160 >> "$S"
+            echo '```' >> "$S"
+          done
