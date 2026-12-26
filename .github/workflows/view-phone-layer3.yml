@@ -1,0 +1,49 @@
+name: View phone layer 3
+
+on: workflow_dispatch
+
+jobs:
+  view:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get official source
+        uses: actions/checkout@v4
+        with:
+          repository: wasi-master/wmkeyboard
+          ref: v0.6.7
+
+      - name: Print callers and definitions
+        run: |
+          set +e
+          S="$GITHUB_STEP_SUMMARY"
+          D=feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime
+          F="$D/WMKeyboardService.kt"
+
+          echo '## Calls of keypadSnippetOffer' >> "$S"
+          echo '```' >> "$S"
+          grep -n 'keypadSnippetOffer' "$F" >> "$S"
+          echo '```' >> "$S"
+          for L in $(grep -n 'keypadSnippetOffer(' "$F" | grep -v 'fun keypadSnippetOffer' | cut -d: -f1 | head -6); do
+            echo "### Around line $L" >> "$S"
+            echo '```' >> "$S"
+            sed -n "$((L-15)),$((L+15))p" "$F" >> "$S"
+            echo '```' >> "$S"
+          done
+
+          echo '## Where items, snippetContext and the chip count are defined' >> "$S"
+          echo '```' >> "$S"
+          grep -rn --include='*.kt' -e 'fun items(' -e 'fun snippetContext(' -e 'KEYPAD_SNIPPET_CHIPS =' . | head -20 >> "$S"
+          echo '```' >> "$S"
+          for pat in 'fun items(' 'fun snippetContext('; do
+            for f in $(grep -rl --include='*.kt' "$pat" . | head -2); do
+              echo "### $pat in $f" >> "$S"
+              echo '```' >> "$S"
+              grep -n -B2 -A25 "$pat" "$f" | head -70 >> "$S"
+              echo '```' >> "$S"
+            done
+          done
+
+          echo '## Number and phone field mentions in the service file' >> "$S"
+          echo '```' >> "$S"
+          grep -n 'FieldKind\.\(PHONE\|NUMBER\)' "$F" | head -40 >> "$S"
+          echo '```' >> "$S"
