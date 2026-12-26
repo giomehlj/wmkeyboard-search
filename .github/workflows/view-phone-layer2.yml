@@ -1,0 +1,38 @@
+name: View phone layer 2
+
+on: workflow_dispatch
+
+jobs:
+  view:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get official source
+        uses: actions/checkout@v4
+        with:
+          repository: wasi-master/wmkeyboard
+          ref: v0.6.7
+
+      - name: Print the code around each call
+        run: |
+          set +e
+          S="$GITHUB_STEP_SUMMARY"
+          D=feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime
+          F="$D/WMKeyboardService.kt"
+
+          echo '## SnippetFieldFit.kt' >> "$S"
+          echo '```' >> "$S"
+          cat "$D/SnippetFieldFit.kt" | head -80 >> "$S"
+          echo '```' >> "$S"
+
+          for L in 22880 23005 23418; do
+            START=$(awk -v n=$L 'NR<=n && /^ *((private|internal|override|protected) )*fun /{s=NR} END{print s}' "$F")
+            echo "## Line $L, function starts at line $START" >> "$S"
+            echo '```' >> "$S"
+            sed -n "${START},$((L+25))p" "$F" | head -170 >> "$S"
+            echo '```' >> "$S"
+            NAME=$(sed -n "${START}p" "$F" | sed 's/.*fun \(<[^>]*> \)\{0,1\}\([A-Za-z0-9_.]*\).*/\2/')
+            echo "### Callers of $NAME" >> "$S"
+            echo '```' >> "$S"
+            grep -n "${NAME}(" "$F" | head -20 >> "$S"
+            echo '```' >> "$S"
+          done
